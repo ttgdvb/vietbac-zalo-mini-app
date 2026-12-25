@@ -1,0 +1,9 @@
+{
+  "app": {
+    "title": "Trung tâm Giáo dục Việt Bắc",
+
+    "headerColor": "#ffffff",
+    "textColor": "black",
+    "statusBar": "normal"
+  }
+}
