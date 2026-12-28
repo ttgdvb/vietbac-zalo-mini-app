@@ -1,9 +1,9 @@
 export type LookupPeriod = 'day' | 'week' | 'month';
 
 export const LOOKUP_PERIODS: Record<LookupPeriod, string> = {
-  day: 'Theo ngày',
-  week: 'Theo tuần',
   month: 'Theo tháng',
+  week: 'Theo tuần',
+  day: 'Theo ngày',
 };
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);

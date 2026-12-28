@@ -338,7 +338,7 @@ function StudentLookup({
   const [period, setPeriod] = useState<LookupPeriod>(() => {
     const initial = params.get('period');
     if (initial === 'day' || initial === 'week' || initial === 'month') return initial;
-    return 'day';
+    return params.has('date') ? 'day' : 'month';
   });
   const students = useQuery({
     queryKey: ['lookup', session.version, 'students'],
