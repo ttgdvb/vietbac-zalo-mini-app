@@ -61,6 +61,19 @@ const statusColors: Record<LookupLesson['status'], string> = {
 const isMarked = ({ status }: LookupLesson) =>
   status === 'present' || status === 'excused' || status === 'other';
 
+/** Newest lessons first; upcoming ones follow, nearest first. */
+function newestFirst(lessons: LookupLesson[]) {
+  const today = todayAtCenter();
+  const isUpcoming = ({ date, status }: LookupLesson) => date > today || status === 'scheduled';
+  const byTime = (left: LookupLesson, right: LookupLesson) =>
+    left.date.localeCompare(right.date) ||
+    (left.startTime ?? '').localeCompare(right.startTime ?? '');
+  return [
+    ...lessons.filter((lesson) => !isUpcoming(lesson)).sort((left, right) => byTime(right, left)),
+    ...lessons.filter(isUpcoming).sort(byTime),
+  ];
+}
+
 function LookupLoginPanel({
   onLogin,
   initialMessage,
@@ -325,7 +338,7 @@ function StudentLookup({
   const [period, setPeriod] = useState<LookupPeriod>(() => {
     const initial = params.get('period');
     if (initial === 'day' || initial === 'week' || initial === 'month') return initial;
-    return params.has('date') ? 'day' : 'month';
+    return 'day';
   });
   const students = useQuery({
     queryKey: ['lookup', session.version, 'students'],
@@ -435,9 +448,9 @@ function StudentLookup({
     (lesson) => lesson.date >= start && lesson.date <= end
   );
   const subjects = [...new Set(visibleLessons.map((lesson) => lesson.subjectName))].join(', ');
-  const details = selectedDay
-    ? visibleLessons.filter((lesson) => lesson.date === selectedDay)
-    : visibleLessons;
+  const details = newestFirst(
+    selectedDay ? visibleLessons.filter((lesson) => lesson.date === selectedDay) : visibleLessons
+  );
   return (
     <>
       <section className="rounded-2xl bg-white p-4" aria-labelledby="lookup-student">
