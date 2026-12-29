@@ -5,9 +5,21 @@ import { Page } from 'zmp-ui';
 import { useSearchParams } from 'react-router-dom';
 import { callHotline } from '@/features/consultation/hotline';
 import { centerOaId, openCenterChat } from '@/features/consultation/oa-chat';
-import { Timetable } from '@/features/lookup/Timetable';
+import {
+  branchTitle,
+  Timetable,
+  timetableBranch,
+  timetableStats,
+} from '@/features/lookup/Timetable';
 import FeedbackPage from './FeedbackPage';
 import { MonthCalendar } from '@/features/lookup/MonthCalendar';
+import {
+  countByStatus,
+  isMarked,
+  lessonLabel,
+  STATUS_BADGE,
+  STATUS_LABELS,
+} from '@/features/lookup/lesson-status';
 import {
   isExpiredLookupSession,
   isLookupConfigured,
@@ -42,25 +54,6 @@ interface LookupPageProps {
 
 const actionClass =
   'min-h-11 rounded-xl border border-divider bg-white px-3 py-2 text-body-md font-medium text-primary';
-const statusLabels: Record<LookupLesson['status'], string> = {
-  scheduled: 'Có lịch',
-  unmarked: 'Chưa điểm danh',
-  cancelled: 'Đã hủy',
-  present: 'Có mặt',
-  excused: 'Vắng có phép',
-  other: 'Đã điểm danh',
-};
-const statusColors: Record<LookupLesson['status'], string> = {
-  scheduled: 'bg-icon-bg text-blue-800',
-  unmarked: 'bg-amber-50 text-amber-900',
-  cancelled: 'bg-surface text-meta',
-  present: 'bg-emerald-50 text-emerald-800',
-  excused: 'bg-amber-50 text-amber-900',
-  other: 'bg-icon-bg text-blue-800',
-};
-const isMarked = ({ status }: LookupLesson) =>
-  status === 'present' || status === 'excused' || status === 'other';
-
 /** Newest lessons first; upcoming ones follow, nearest first. */
 function newestFirst(lessons: LookupLesson[]) {
   const today = todayAtCenter();
@@ -268,6 +261,7 @@ function LookupLessonList({ lessons }: { lessons: LookupLesson[] }) {
                 {lesson.startTime && ' · ' + lesson.startTime}
                 {lesson.endTime && '–' + lesson.endTime}
               </p>
+              {lesson.note && <p className="mt-1 text-body-sm text-meta">{lesson.note}</p>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               {lesson.score != null && (
@@ -275,8 +269,8 @@ function LookupLessonList({ lessons }: { lessons: LookupLesson[] }) {
                   Điểm {lesson.score}
                 </span>
               )}
-              <span className={`rounded px-2 py-1 text-body-sm ${statusColors[lesson.status]}`}>
-                {lesson.statusLabel || statusLabels[lesson.status]}
+              <span className={`rounded px-2 py-1 text-body-sm ${STATUS_BADGE[lesson.status]}`}>
+                {lessonLabel(lesson)}
               </span>
             </div>
           </div>
@@ -292,15 +286,8 @@ function LookupLessonList({ lessons }: { lessons: LookupLesson[] }) {
 }
 
 function LookupSummary({ lessons }: { lessons: LookupLesson[] }) {
-  const counts = new Map<string, number>();
-  let remarks = 0;
-  for (const lesson of lessons) {
-    if (isMarked(lesson)) {
-      const label = lesson.statusLabel || statusLabels[lesson.status];
-      counts.set(label, (counts.get(label) ?? 0) + 1);
-    }
-    if (lesson.remark) remarks++;
-  }
+  const marked = lessons.filter(isMarked);
+  const remarks = lessons.filter((lesson) => lesson.remark).length;
   return (
     <section className="rounded-2xl bg-white p-4" aria-labelledby="lookup-summary">
       <h2 id="lookup-summary" className="mb-3 text-title-md font-semibold text-primary">
@@ -308,8 +295,10 @@ function LookupSummary({ lessons }: { lessons: LookupLesson[] }) {
       </h2>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {[
-          ['Buổi đã ghi nhận', lessons.filter(isMarked).length] as const,
-          ...counts,
+          ['Buổi đã ghi nhận', marked.length] as const,
+          ...countByStatus(marked).map(
+            ([status, count]) => [STATUS_LABELS[status], count] as const
+          ),
           ['Có nhận xét', remarks] as const,
         ].map(([label, count]) => (
           <div key={label} className="rounded-xl bg-surface-card p-3">
@@ -430,6 +419,7 @@ function StudentLookup({
         </button>
       </section>
     );
+  const timetableBranchName = timetableBranch(selected.branchName, classes.data ?? []);
 
   if (params.has('feedback')) {
     return (
@@ -504,9 +494,23 @@ function StudentLookup({
           Góp ý / Phản ánh <span aria-hidden="true">›</span>
         </button>
       </section>
-      <details key={selected.id} open className="rounded-2xl bg-white p-4">
-        <summary className="cursor-pointer text-title-md font-semibold text-primary">
-          Thời khóa biểu
+      <details key={selected.id} open className="group rounded-2xl bg-white p-4">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-title-md font-semibold text-primary [&::-webkit-details-marker]:hidden">
+          <span
+            aria-hidden="true"
+            className="text-body-sm transition-transform group-open:rotate-90"
+          >
+            ▶
+          </span>
+          <span>
+            Thời khóa biểu
+            {timetableBranchName && ' - ' + branchTitle(timetableBranchName)}
+          </span>
+          {classes.data && classes.data.length > 0 && (
+            <span className="ml-auto rounded-md bg-surface-card px-2 py-1 text-body-sm font-normal text-secondary">
+              {timetableStats(classes.data)}
+            </span>
+          )}
         </summary>
         {classes.isPending ? (
           <p role="status" className="mt-3 text-body-md text-meta">
@@ -520,7 +524,7 @@ function StudentLookup({
             </button>
           </div>
         ) : (
-          <Timetable classes={classes.data} />
+          <Timetable classes={classes.data} branchName={timetableBranchName} />
         )}
       </details>
       <section className="space-y-3 rounded-2xl bg-white p-4" aria-label="Khoảng tra cứu">

@@ -29,7 +29,7 @@ Mini App **không** lấy vị trí, danh bạ, ảnh, tên hay ảnh đại di�
 
 **b) Khi phụ huynh tra cứu**, Mini App dùng số điện thoại Zalo để xác thực. Sau khi xác thực, Mini App hiển thị thông tin học viên do Trung tâm quản lý: họ tên, mã học viên, khối lớp, cơ sở, lớp đang học, thời khóa biểu, lịch các buổi học, tình trạng đi học, điểm và nhận xét. Thông tin này chỉ hiện cho phụ huynh có số điện thoại đã đăng ký với học viên đó.
 
-**c) Khi gửi góp ý / phản ánh**, Mini App gửi cơ sở, lớp và nội dung bạn nhập. Trung tâm dùng nội dung này để xem xét và cải thiện chất lượng dạy học.
+**c) Khi gửi góp ý / phản ánh**, Mini App gửi họ tên và mã học sinh, cơ sở, lớp và nội dung bạn nhập. Trung tâm dùng nội dung này để xem xét và cải thiện chất lượng dạy học.
 
 **d) Trên điện thoại của bạn**, Mini App chỉ lưu tạm danh sách tin tức để mở nhanh hơn. Phiên tra cứu không được lưu lại. Khi đóng Mini App hoặc bấm Đăng xuất, bạn cần xác thực lại để tra cứu.
 

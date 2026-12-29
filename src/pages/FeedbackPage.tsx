@@ -50,6 +50,7 @@ export default function FeedbackPage({ student, classes, loading, error, retry }
         ).join('');
       await sendFeedback({
         requestId: requestId.current,
+        student: `${student.name} (${student.code})`,
         branch: selected.branchName!,
         className: selected.className,
         content: content.trim(),

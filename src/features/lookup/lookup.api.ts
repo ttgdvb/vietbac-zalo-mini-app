@@ -14,6 +14,8 @@ export interface LookupClass {
   subjectName: string | null;
   branchName: string | null;
   type: 'MAIN' | 'CATCHUP';
+  /** The center's name for the class type, e.g. "Lớp chính". */
+  typeLabel?: string;
   startsOn: string;
   schedule: {
     weekday: number;
@@ -41,8 +43,20 @@ export interface LookupLesson {
   subjectName: string;
   className: string | null;
   classType?: string | null;
-  status: 'scheduled' | 'unmarked' | 'cancelled' | 'present' | 'excused' | 'other';
+  status:
+    | 'present'
+    | 'makeup'
+    | 'supplementary'
+    | 'excused'
+    | 'unreachable'
+    | 'other'
+    | 'unmarked'
+    | 'scheduled'
+    | 'cancelled';
+  /** Short status name from the center (e.g. "Vắng phép"); counted in summaries. */
   statusLabel?: string;
+  /** Detail of this one lesson (e.g. "đã bù 18:30 03/12"); never counted. */
+  note?: string | null;
   score: number | null;
   remark: string | null;
 }
@@ -92,6 +106,8 @@ export const hasFeedbackEndpoint = Boolean(feedbackUrl);
 /** Sends straight to the Google Apps Script web app, like consultation registrations. */
 export async function sendFeedback(input: {
   requestId: string;
+  /** "Nguyễn Văn A (HS000012)": the "Học sinh" column of the sheet. */
+  student: string;
   branch: string;
   className: string;
   content: string;
@@ -118,6 +134,7 @@ interface ApiClass {
   subject: string | null;
   branchName: string | null;
   type: 'MAIN' | 'CATCHUP';
+  typeLabel?: string;
   startsOn: string | null;
   weeklySchedule: {
     weekday: number;
@@ -207,6 +224,7 @@ export async function loadLookupClasses(token: string, studentId: string, _signa
       subjectName: item.subject,
       branchName: item.branchName,
       type: item.type,
+      typeLabel: item.typeLabel,
       startsOn: item.startsOn ?? NO_DATE,
       schedule: item.weeklySchedule.map((slot) => ({
         weekday: slot.weekday,
@@ -222,6 +240,14 @@ export async function loadLookupClasses(token: string, studentId: string, _signa
   );
 }
 
+const markedStatus: Record<string, LookupLesson['status']> = {
+  PRESENT: 'present',
+  MAKEUP: 'makeup',
+  SUPPLEMENTARY: 'supplementary',
+  EXCUSED: 'excused',
+  UNREACHABLE: 'unreachable',
+};
+
 function toLesson(date: string, today: string, entry: ApiEntry): LookupLesson {
   const common = {
     date,
@@ -232,13 +258,13 @@ function toLesson(date: string, today: string, entry: ApiEntry): LookupLesson {
     classType: entry.classType,
   };
   if (entry.kind === 'marked') {
-    const status =
-      entry.status === 'PRESENT' ? 'present' : entry.status === 'EXCUSED' ? 'excused' : 'other';
+    const status = markedStatus[entry.status] ?? 'other';
     return {
       ...common,
       id: 'session-' + entry.sessionId,
       status,
-      statusLabel: [entry.statusLabel, entry.makeupNote].filter(Boolean).join(' · '),
+      statusLabel: entry.statusLabel,
+      note: entry.makeupNote,
       score: entry.score,
       remark: entry.remark,
     };
@@ -248,7 +274,7 @@ function toLesson(date: string, today: string, entry: ApiEntry): LookupLesson {
     ...common,
     id: ['plan', date, entry.startTime, entry.className].join('-'),
     status,
-    statusLabel: entry.note ?? undefined,
+    note: entry.note,
     score: null,
     remark: null,
   };
